@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find It — แจ้งสิ่งของหายในโรงเรียน</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --lost: #dc2626;
+      --lost-soft: #fef2f2;
+      --found: #059669;
+      --found-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Sarabun", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    /* Header & Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(37, 99, 235, 0.18);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* Status Mode Banner */
+    .mode-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .mode-banner.live {
+      background: var(--found-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Hero */
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #3b82f6 100%);
+      color: #fff;
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      font-size: 15px;
+      opacity: 0.92;
+      max-width: 640px;
+      margin-bottom: 20px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-white {
+      background: #fff;
+      color: var(--primary);
+    }
+
+    .btn-white:hover {
+      background: #f8fafc;
+    }
+
+    .btn-outline-white {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-outline-white:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .filter-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    /* Items Grid */
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+
+    .item-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-lost {
+      background: var(--lost-soft);
+      color: var(--lost);
+    }
+
+    .badge-found {
+      background: var(--found-soft);
+      color: var(--found);
+    }
+
+    .badge-open {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge-resolved {
+      background: var(--surface-muted);
+      color: var(--text-muted);
+    }
+
+    .item-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .item-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .item-desc {
+      font-size: 13px;
+      color: #334155;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Form Layout */
+    .form-grid {
+      display: grid;
+      gap: 16px;
+      max-width: 680px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .type-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .type-option {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      font-weight: 700;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.15s ease;
+    }
+
+    .type-option.active-lost {
+      border-color: var(--lost);
+      background: var(--lost-soft);
+      color: var(--lost);
+    }
+
+    .type-option.active-found {
+      border-color: var(--found);
+      background: var(--found-soft);
+      color: var(--found);
+    }
+
+    .helper-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .preview-box {
+      margin-top: 10px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-muted);
+    }
+
+    .preview-box img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    /* Alerts & States */
+    .alert {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert-error {
+      background: var(--lost-soft);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .alert-success {
+      background: var(--found-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+
+    .state-box {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Detail View */
+    .detail-grid {
+      display: grid;
+      gap: 14px;
+      max-width: 720px;
+    }
+
+    .detail-row {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .detail-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+
+    .detail-label {
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .detail-value {
+      color: var(--text);
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHomeBtn" role="button" tabindex="0">
+        <div class="brand-icon">F</div>
+        <div>
+          <div class="brand-title">Find It</div>
+          <div class="brand-sub">แจ้งสิ่งของหายในโรงเรียน</div>
+        </div>
+      </div>
+      <nav class="nav-tabs" aria-label="เมนูหลัก">
+        <button class="nav-btn active" data-view="home">หน้าแรก</button>
+        <button class="nav-btn" data-view="report">แจ้งหาย / แจ้งพบ</button>
+        <button class="nav-btn" data-view="list">รายการทั้งหมด</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="modeBanner" class="mode-banner">
+      <span id="modeBannerText">กำลังตรวจสอบโหมดการทำงาน...</span>
+      <button class="btn btn-secondary" id="refreshBtn" style="padding: 6px 12px; font-size: 12px;">รีเฟรชข้อมูล</button>
+    </div>
+
+    <div id="globalAlert" class="alert" role="alert"></div>
+
+    <!-- 1. หน้าแรก (Home) -->
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <h1>Find It — ตามหาของหายในโรงเรียน</h1>
+        <p>ศูนย์รวมแจ้งสิ่งของหายและของที่พบภายในโรงเรียน ค้นหาง่าย แจ้งรวดเร็ว ปลอดภัย และเป็นระเบียบ</p>
+        <div class="hero-actions">
+          <button class="btn btn-white" id="ctaLostBtn">แจ้งสิ่งของหาย</button>
+          <button class="btn btn-outline-white" id="ctaFoundBtn">แจ้งพบสิ่งของ</button>
+          <button class="btn btn-outline-white" id="ctaListBtn">ดูรายการทั้งหมด</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">รายการทั้งหมด</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">แจ้งหาย (Lost)</div>
+          <div class="stat-value" id="statLost" style="color: var(--lost);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">แจ้งพบ (Found)</div>
+          <div class="stat-value" id="statFound" style="color: var(--found);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">ดำเนินการเสร็จสิ้น</div>
+          <div class="stat-value" id="statResolved" style="color: var(--text-muted);">0</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2 class="section-title">รายการล่าสุด</h2>
+          <button class="btn btn-secondary" id="homeSeeAllBtn" style="padding: 7px 12px; font-size: 13px;">ดูทั้งหมด</button>
+        </div>
+        <div id="homeRecentContainer"></div>
+      </div>
+    </section>
+
+    <!-- 2. แจ้งหาย / แจ้งพบ (Report Form) -->
+    <section id="view-report" class="view">
+      <div class="panel">
+        <div class="section-header">
+          <h2 class="section-title">ฟอร์มแจ้งสิ่งของหาย / แจ้งพบ</h2>
+        </div>
+
+        <div id="formAlert" class="alert" role="alert"></div>
+
+        <form id="reportForm" class="form-grid" novalidate>
+          <div class="form-group">
+            <label>ประเภทการแจ้ง *</label>
+            <div class="type-selector">
+              <button type="button" class="type-option active-lost" id="typeLostBtn" data-type="lost">
+                แจ้งหาย (Lost)
+              </button>
+              <button type="button" class="type-option" id="typeFoundBtn" data-type="found">
+                แจ้งพบ (Found)
+              </button>
+            </div>
+            <input type="hidden" id="reportType" value="lost" />
+          </div>
+
+          <div class="form-group">
+            <label for="itemName">ชื่อสิ่งของ *</label>
+            <input type="text" id="itemName" class="input" maxlength="120" placeholder="เช่น กระเป๋าสตางค์สีน้ำตาล, กระติกน้ำสีฟ้า" required />
+          </div>
+
+          <div class="form-group">
+            <label for="location">สถานที่ *</label>
+            <input type="text" id="location" class="input" maxlength="120" placeholder="เช่น โรงอาหารอาคาร 2, ห้องสมุดชั้น 2" required />
+          </div>
+
+          <div class="form-group">
+            <label for="description">รายละเอียดเพิ่มเติม</label>
+            <textarea id="description" class="textarea" maxlength="1000" placeholder="ลักษณะเด่น เวลาที่พบ/หาย หรือจุดติดต่อรับคืน (ไม่ควรระบุข้อมูลส่วนบุคคลที่อ่อนไหว)"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="itemImage">รูปภาพแนบ (ไม่บังคับ)</label>
+            <input type="file" id="itemImage" class="input" accept="image/jpeg,image/png" />
+            <div class="helper-text">รองรับเฉพาะไฟล์ JPEG หรือ PNG ขนาดไม่เกิน 2 MB ระบบจะเก็บเฉพาะ file_id และ URL ใน Sheets</div>
+            <div id="imagePreviewBox" class="preview-box">
+              <img id="imagePreviewImg" alt="ตัวอย่างรูปภาพ" />
+              <div>
+                <div id="imagePreviewName" style="font-size: 13px; font-weight: 700;"></div>
+                <div id="imagePreviewSize" class="helper-text" style="margin-top: 2px;"></div>
+              </div>
+              <button type="button" class="btn btn-secondary" id="removeImageBtn" style="margin-left: auto; padding: 6px 10px; font-size: 12px;">ลบไฟล์</button>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary" id="submitReportBtn">ส่งรายงาน</button>
+            <button type="button" class="btn btn-secondary" id="resetFormBtn">ล้างฟอร์ม</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. รายการ + ค้นหา/กรอง (List & Search) -->
+    <section id="view-list" class="view">
+      <div class="panel">
+        <div class="section-header">
+          <h2 class="section-title">รายการทั้งหมดและค้นหา</h2>
+          <span id="listCountText" class="helper-text" style="margin-top: 0;">0 รายการ</span>
+        </div>
+
+        <div class="filter-bar">
+          <input type="search" id="searchInput" class="input" placeholder="ค้นหาชื่อสิ่งของ สถานที่ หรือรายละเอียด..." />
+          <select id="filterType" class="select">
+            <option value="all">ทุกประเภท</option>
+            <option value="lost">แจ้งหาย (Lost)</option>
+            <option value="found">แจ้งพบ (Found)</option>
+          </select>
+          <select id="filterStatus" class="select">
+            <option value="all">ทุกสถานะ</option>
+            <option value="open">กำลังดำเนินการ</option>
+            <option value="resolved">เสร็จสิ้นแล้ว</option>
+          </select>
+          <button type="button" class="btn btn-secondary" id="clearFilterBtn">ล้างตัวกรอง</button>
+        </div>
+
+        <div id="listContainer"></div>
+      </div>
+    </section>
+
+    <!-- 4. รายละเอียด (Detail) -->
+    <section id="view-detail" class="view">
+      <div class="panel">
+        <div class="section-header">
+          <h2 class="section-title">รายละเอียดรายการ</h2>
+          <button type="button" class="btn btn-secondary" id="backToListBtn" style="padding: 7px 12px; font-size: 13px;">← กลับไปหน้ารายการ</button>
+        </div>
+        <div id="detailContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+      const ALLOWED_TYPES = ['image/jpeg', 'image/png'];
+
+      const state = {
+        mode: 'mock', // 'mock' | 'live'
+        items: [],
+        loading: false,
+        submitting: false,
+        selectedFile: null, // { name, mimeType, size, base64 }
+        currentView: 'home',
+        selectedItemId: null
+      };
+
+      // ข้อมูลจำลองกรณีเปิดไฟล์นอก Google Apps Script (เช่น Preview ใน Editor)
+      const LOCAL_FALLBACK_ITEMS = [
+        {
+          item_id: 'FI-20261217-001',
+          created_at: '2026-12-17T08:30:00+07:00',
+          report_type: 'lost',
+          item_name: 'กระเป๋าสตางค์หนังสีน้ำตาล',
+          location: 'โรงอาหารอาคาร 2',
+          description: 'มีบัตรนักเรียนและกุญแจหอพักสีเงินห้อยอยู่ด้านข้าง',
+          status: 'open',
+          file_id: '',
+          file_url: ''
+        },
+        {
+          item_id: 'FI-20261217-002',
+          created_at: '2026-12-17T09:15:00+07:00',
+          report_type: 'found',
+          item_name: 'กระติกน้ำเก็บความเย็นสีฟ้า',
+          location: 'สนามบาสเกตบอล',
+          description: 'พบวางไว้ที่ม้านั่งข้างแป้นบาส มีสติกเกอร์รูปแมวติดอยู่',
+          status: 'open',
+          file_id: '',
+          file_url: ''
+        },
+        {
+          item_id: 'FI-20261216-003',
+          created_at: '2026-12-16T15:40:00+07:00',
+          report_type: 'found',
+          item_name: 'หูฟังไร้สายสีขาว (เคสอย่างเดียว)',
+          location: 'ห้องสมุด ชั้น 2',
+          description: 'พบใกล้โต๊ะคอมพิวเตอร์แถวริมหน้าต่าง นำฝากไว้ที่เคาน์เตอร์บรรณารักษ์',
+          status: 'resolved',
+          file_id: '',
+          file_url: ''
+        }
+      ];
+
+      function isGasAvailable() {
+        return typeof google !== 'undefined' && google.script && google.script.run;
+      }
+
+      // Utility: สร้าง element พร้อม textContent เพื่อป้องกัน XSS
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function formatDate(isoStr) {
+        if (!isoStr) return '-';
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return String(isoStr);
+        return d.toLocaleString('th-TH', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
+
+      function showAlert(id, type, message) {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.className = 'alert show ' + (type === 'error' ? 'alert-error' : 'alert-success');
+        box.textContent = message;
+      }
+
+      function hideAlert(id) {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.className = 'alert';
+        box.textContent = '';
+      }
+
+      function setModeBanner(mode) {
+        state.mode = mode;
+        const banner = document.getElementById('modeBanner');
+        const text = document.getElementById('modeBannerText');
+        if (mode === 'live') {
+          banner.className = 'mode-banner live';
+          text.textContent = 'โหมดใช้งานจริง: เชื่อมต่อ Google Sheets และ Google Drive แล้ว';
+        } else {
+          banner.className = 'mode-banner';
+          text.textContent = 'โหมดข้อมูลจำลอง (Mock Mode): ยังไม่แก้ไข Google Sheets จริง';
+        }
+      }
+
+      // สลับหน้าจอ
+      function switchView(viewName) {
+        state.currentView = viewName;
+        document.querySelectorAll('.view').forEach(function (v) {
+          v.classList.remove('active');
+        });
+        const target = document.getElementById('view-' + viewName);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.view === viewName);
+        });
+
+        hideAlert('globalAlert');
+        if (viewName !== 'report') hideAlert('formAlert');
+
+        if (viewName === 'home') renderHome();
+        if (viewName === 'list') renderList();
+        if (viewName === 'detail') renderDetail();
+      }
+
+      function setReportType(type) {
+        const safeType = type === 'found' ? 'found' : 'lost';
+        document.getElementById('reportType').value = safeType;
+        const lostBtn = document.getElementById('typeLostBtn');
+        const foundBtn = document.getElementById('typeFoundBtn');
+        lostBtn.className = 'type-option' + (safeType === 'lost' ? ' active-lost' : '');
+        foundBtn.className = 'type-option' + (safeType === 'found' ? ' active-found' : '');
+      }
+
+      // สร้าง Card แสดงรายการ (ใช้ textContent ทั้งหมด)
+      function buildItemCard(item) {
+        const card = el('article', 'item-card');
+        card.addEventListener('click', function () {
+          state.selectedItemId = item.item_id;
+          switchView('detail');
+        });
+
+        const top = el('div', 'item-top');
+        const typeBadge = el(
+          'span',
+          'badge ' + (item.report_type === 'found' ? 'badge-found' : 'badge-lost'),
+          item.report_type === 'found' ? 'แจ้งพบ' : 'แจ้งหาย'
+        );
+        const statusBadge = el(
+          'span',
+          'badge ' + (item.status === 'resolved' ? 'badge-resolved' : 'badge-open'),
+          item.status === 'resolved' ? 'เสร็จสิ้นแล้ว' : 'กำลังดำเนินการ'
+        );
+        top.appendChild(typeBadge);
+        top.appendChild(statusBadge);
+
+        const title = el('div', 'item-name', item.item_name || 'ไม่ระบุชื่อ');
+        const meta = el('div', 'item-meta');
+        meta.appendChild(el('span', '', 'สถานที่: ' + (item.location || '-')));
+        meta.appendChild(el('span', '', 'เวลา: ' + formatDate(item.created_at)));
+
+        const desc = el('p', 'item-desc', item.description || 'ไม่มีรายละเอียดเพิ่มเติม');
+
+        card.appendChild(top);
+        card.appendChild(title);
+        card.appendChild(meta);
+        card.appendChild(desc);
+        return card;
+      }
+
+      function renderLoading(container, message) {
+        container.textContent = '';
+        const box = el('div', 'state-box');
+        box.appendChild(el('div', 'spinner'));
+        box.appendChild(el('div', '', message || 'กำลังโหลดข้อมูล...'));
+        container.appendChild(box);
+      }
+
+      function renderEmpty(container, message) {
+        container.textContent = '';
+        const box = el('div', 'state-box');
+        box.appendChild(el('div', '', message || 'ยังไม่มีรายการในระบบ'));
+        container.appendChild(box);
+      }
+
+      function renderHome() {
+        const total = state.items.length;
+        const lost = state.items.filter(function (x) { return x.report_type === 'lost'; }).length;
+        const found = state.items.filter(function (x) { return x.report_type === 'found'; }).length;
+        const resolved = state.items.filter(function (x) { return x.status === 'resolved'; }).length;
+
+        document.getElementById('statTotal').textContent = String(total);
+        document.getElementById('statLost').textContent = String(lost);
+        document.getElementById('statFound').textContent = String(found);
+        document.getElementById('statResolved').textContent = String(resolved);
+
+        const container = document.getElementById('homeRecentContainer');
+        if (state.loading) {
+          renderLoading(container, 'กำลังโหลดรายการล่าสุด...');
+          return;
+        }
+        if (total === 0) {
+          renderEmpty(container, 'ยังไม่มีรายการแจ้งของหายหรือแจ้งพบ');
+          return;
+        }
+
+        container.textContent = '';
+        const grid = el('div', 'items-grid');
+        state.items.slice(0, 6).forEach(function (item) {
+          grid.appendChild(buildItemCard(item));
+        });
+        container.appendChild(grid);
+      }
+
+      function renderList() {
+        const container = document.getElementById('listContainer');
+        const countEl = document.getElementById('listCountText');
+        if (state.loading) {
+          renderLoading(container, 'กำลังโหลดรายการทั้งหมด...');
+          countEl.textContent = 'กำลังโหลด...';
+          return;
+        }
+
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const typeFilter = document.getElementById('filterType').value;
+        const statusFilter = document.getElementById('filterStatus').value;
+
+        const filtered = state.items.filter(function (item) {
+          if (typeFilter !== 'all' && item.report_type !== typeFilter) return false;
+          if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+          if (q) {
+            const hay = [item.item_id, item.item_name, item.location, item.description]
+              .join(' ')
+              .toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        countEl.textContent = filtered.length + ' รายการ';
+
+        if (filtered.length === 0) {
+          renderEmpty(container, 'ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา');
+          return;
+        }
+
+        container.textContent = '';
+        const grid = el('div', 'items-grid');
+        filtered.forEach(function (item) {
+          grid.appendChild(buildItemCard(item));
+        });
+        container.appendChild(grid);
+      }
+
+      function renderDetail() {
+        const container = document.getElementById('detailContainer');
+        container.textContent = '';
+
+        const item = state.items.find(function (x) { return x.item_id === state.selectedItemId; });
+        if (!item) {
+          renderEmpty(container, 'ไม่พบข้อมูลรายการที่เลือก');
+          return;
+        }
+
+        const grid = el('div', 'detail-grid');
+
+        function addRow(label, valueNodeOrText) {
+          const row = el('div', 'detail-row');
+          row.appendChild(el('div', 'detail-label', label));
+          const val = el('div', 'detail-value');
+          if (typeof valueNodeOrText === 'string') {
+            val.textContent = valueNodeOrText;
+          } else {
+            val.appendChild(valueNodeOrText);
+          }
+          row.appendChild(val);
+          grid.appendChild(row);
+        }
+
+        addRow('รหัสรายการ', item.item_id || '-');
+        addRow('ประเภท', item.report_type === 'found' ? 'แจ้งพบ (Found)' : 'แจ้งหาย (Lost)');
+        addRow('ชื่อสิ่งของ', item.item_name || '-');
+        addRow('สถานที่', item.location || '-');
+        addRow('รายละเอียด', item.description || 'ไม่มีรายละเอียดเพิ่มเติม');
+        addRow('สถานะ', item.status === 'resolved' ? 'เสร็จสิ้นแล้ว' : 'กำลังดำเนินการ');
+        addRow('วันที่แจ้ง', formatDate(item.created_at));
+        addRow('file_id', item.file_id || 'ไม่มีไฟล์แนบ');
+
+        if (item.file_url && /^https?:\/\//i.test(item.file_url)) {
+          const link = el('a', 'btn btn-secondary', 'เปิดดูไฟล์ใน Google Drive (ตามสิทธิ์บัญชี)');
+          link.href = item.file_url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.style.padding = '7px 12px';
+          link.style.fontSize = '13px';
+          addRow('ไฟล์แนบ', link);
+        } else {
+          addRow('ไฟล์แนบ', item.file_id ? 'บันทึกไว้ในระบบแล้ว (โหมดจำลอง)' : 'ไม่มีไฟล์แนบ');
+        }
+
+        container.appendChild(grid);
+      }
+
+      // โหลดข้อมูลจาก Backend (หรือใช้ข้อมูลจำลองเมื่อเปิดนอก GAS)
+      function loadItems() {
+        state.loading = true;
+        renderHome();
+        if (state.currentView === 'list') renderList();
+
+        if (!isGasAvailable()) {
+          setTimeout(function () {
+            state.loading = false;
+            setModeBanner('mock');
+            if (state.items.length === 0) {
+              state.items = LOCAL_FALLBACK_ITEMS.slice();
+            }
+            renderHome();
+            if (state.currentView === 'list') renderList();
+          }, 250);
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            state.loading = false;
+            if (!res || !res.ok) {
+              showAlert('globalAlert', 'error', (res && res.message) || 'โหลดข้อมูลไม่สำเร็จ');
+              renderHome();
+              if (state.currentView === 'list') renderList();
+              return;
+            }
+            setModeBanner(res.mode || 'mock');
+            state.items = Array.isArray(res.items) ? res.items : [];
+            renderHome();
+            if (state.currentView === 'list') renderList();
+            if (state.currentView === 'detail') renderDetail();
+          })
+          .withFailureHandler(function (err) {
+            state.loading = false;
+            showAlert('globalAlert', 'error', 'เชื่อมต่อ Backend ไม่สำเร็จ: ' + (err && err.message ? err.message : String(err)));
+            renderHome();
+            if (state.currentView === 'list') renderList();
+          })
+          .getItems();
+      }
+
+      function clearSelectedFile() {
+        state.selectedFile = null;
+        document.getElementById('itemImage').value = '';
+        document.getElementById('imagePreviewBox').style.display = 'none';
+      }
+
+      function handleFileChange(e) {
+        hideAlert('formAlert');
+        const file = e.target.files && e.target.files[0];
+        if (!file) {
+          clearSelectedFile();
+          return;
+        }
+
+        if (ALLOWED_TYPES.indexOf(file.type) === -1) {
+          clearSelectedFile();
+          showAlert('formAlert', 'error', 'รองรับเฉพาะไฟล์รูปภาพ JPEG (.jpg/.jpeg) หรือ PNG (.png) เท่านั้น');
+          return;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+          clearSelectedFile();
+          showAlert('formAlert', 'error', 'ขนาดไฟล์รูปภาพต้องไม่เกิน 2 MB');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const dataUrl = String(ev.target.result || '');
+          const base64 = dataUrl.split(',')[1] || '';
+          state.selectedFile = {
+            name: file.name,
+            mimeType: file.type,
+            size: file.size,
+            base64: base64
+          };
+          document.getElementById('imagePreviewImg').src = dataUrl;
+          document.getElementById('imagePreviewName').textContent = file.name;
+          document.getElementById('imagePreviewSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+          document.getElementById('imagePreviewBox').style.display = 'flex';
+        };
+        reader.onerror = function () {
+          clearSelectedFile();
+          showAlert('formAlert', 'error', 'ไม่สามารถอ่านไฟล์รูปภาพได้');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function handleFormSubmit(e) {
+        e.preventDefault();
+        if (state.submitting) return; // ป้องกันกดซ้ำ
+
+        hideAlert('formAlert');
+        const reportType = document.getElementById('reportType').value;
+        const itemName = document.getElementById('itemName').value.trim();
+        const location = document.getElementById('location').value.trim();
+        const description = document.getElementById('description').value.trim();
+
+        if (reportType !== 'lost' && reportType !== 'found') {
+          showAlert('formAlert', 'error', 'กรุณาเลือกประเภทการแจ้ง (แจ้งหาย หรือ แจ้งพบ)');
+          return;
+        }
+        if (itemName.length < 2) {
+          showAlert('formAlert', 'error', 'กรุณากรอกชื่อสิ่งของอย่างน้อย 2 ตัวอักษร');
+          return;
+        }
+        if (location.length < 2) {
+          showAlert('formAlert', 'error', 'กรุณากรอกสถานที่อย่างน้อย 2 ตัวอักษร');
+          return;
+        }
+
+        const payload = {
+          report_type: reportType,
+          item_name: itemName,
+          location: location,
+          description: description,
+          file: state.selectedFile
+            ? {
+                name: state.selectedFile.name,
+                mimeType: state.selectedFile.mimeType,
+                base64: state.selectedFile.base64
+              }
+            : null
+        };
+
+        const submitBtn = document.getElementById('submitReportBtn');
+        state.submitting = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'กำลังบันทึก...';
+
+        function finishSubmit() {
+          state.submitting = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'ส่งรายงาน';
+        }
+
+        if (!isGasAvailable()) {
+          setTimeout(function () {
+            const fakeItem = {
+              item_id: 'FI-MOCK-' + Math.floor(1000 + Math.random() * 9000),
+              created_at: new Date().toISOString(),
+              report_type: payload.report_type,
+              item_name: payload.item_name,
+              location: payload.location,
+              description: payload.description,
+              status: 'open',
+              file_id: payload.file ? 'mock-file-id' : '',
+              file_url: ''
+            };
+            state.items.unshift(fakeItem);
+            document.getElementById('reportForm').reset();
+            setReportType('lost');
+            clearSelectedFile();
+            finishSubmit();
+            showAlert('formAlert', 'success', 'บันทึกข้อมูลจำลองเรียบร้อยแล้ว (Local Preview)');
+            renderHome();
+          }, 400);
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            finishSubmit();
+            if (!res || !res.ok) {
+              showAlert('formAlert', 'error', (res && res.message) || 'บันทึกข้อมูลไม่สำเร็จ');
+              return;
+            }
+            if (res.item) {
+              state.items.unshift(res.item);
+            }
+            document.getElementById('reportForm').reset();
+            setReportType('lost');
+            clearSelectedFile();
+            showAlert('formAlert', 'success', res.message || 'บันทึกข้อมูลเรียบร้อยแล้ว');
+            renderHome();
+          })
+          .withFailureHandler(function (err) {
+            finishSubmit();
+            showAlert('formAlert', 'error', 'เกิดข้อผิดพลาด: ' + (err && err.message ? err.message : String(err)));
+          })
+          .createItem(payload);
+      }
+
+      // ผูก Event Listeners
+      document.getElementById('brandHomeBtn').addEventListener('click', function () { switchView('home'); });
+      document.querySelectorAll('.nav-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { switchView(btn.dataset.view); });
+      });
+
+      document.getElementById('ctaLostBtn').addEventListener('click', function () {
+        setReportType('lost');
+        switchView('report');
+      });
+      document.getElementById('ctaFoundBtn').addEventListener('click', function () {
+        setReportType('found');
+        switchView('report');
+      });
+      document.getElementById('ctaListBtn').addEventListener('click', function () { switchView('list'); });
+      document.getElementById('homeSeeAllBtn').addEventListener('click', function () { switchView('list'); });
+      document.getElementById('backToListBtn').addEventListener('click', function () { switchView('list'); });
+      document.getElementById('refreshBtn').addEventListener('click', loadItems);
+
+      document.getElementById('typeLostBtn').addEventListener('click', function () { setReportType('lost'); });
+      document.getElementById('typeFoundBtn').addEventListener('click', function () { setReportType('found'); });
+      document.getElementById('itemImage').addEventListener('change', handleFileChange);
+      document.getElementById('removeImageBtn').addEventListener('click', clearSelectedFile);
+      document.getElementById('reportForm').addEventListener('submit', handleFormSubmit);
+      document.getElementById('resetFormBtn').addEventListener('click', function () {
+        document.getElementById('reportForm').reset();
+        setReportType('lost');
+        clearSelectedFile();
+        hideAlert('formAlert');
+      });
+
+      document.getElementById('searchInput').addEventListener('input', renderList);
+      document.getElementById('filterType').addEventListener('change', renderList);
+      document.getElementById('filterStatus').addEventListener('change', renderList);
+      document.getElementById('clearFilterBtn').addEventListener('click', function () {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('filterType').value = 'all';
+        document.getElementById('filterStatus').value = 'all';
+        renderList();
+      });
+
+      // เริ่มต้นระบบ
+      loadItems();
+    })();
+  </script>
+</body>
+</html>
